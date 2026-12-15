@@ -756,11 +756,12 @@ func handleSessionEvent(payload json.RawMessage) {
 			}
 		case "permission.requested":
 			var request struct {
-				RequestID string `json:"request_id"`
-				Question  string `json:"question"`
+				RequestID string   `json:"request_id"`
+				Question  string   `json:"question"`
+				Choices   []string `json:"choices,omitempty"`
 			}
 			if json.Unmarshal(delivery.Event.Payload, &request) == nil {
-				text = request.Question + "\n\nReply /approve " + request.RequestID + " or /deny " + request.RequestID
+				text = permissionPrompt(request.Question, request.RequestID, request.Choices)
 			}
 		case "status", "error":
 			var status struct {
@@ -804,6 +805,16 @@ func handleSessionEvent(payload json.RawMessage) {
 		return
 	}
 	emitDeliveryResult(deliveryID, ok, deliveryError)
+}
+
+func permissionPrompt(question, requestID string, choices []string) string {
+	text := question + "\n\nReply /approve " + requestID + " or /deny " + requestID
+	for _, choice := range choices {
+		if choice == "approve_future" {
+			return text + ", or /approve_future " + requestID + " to approve for future use"
+		}
+	}
+	return text
 }
 
 func deliveryRecorded(deliveryID string) bool {
